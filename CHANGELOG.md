@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/abidichrak/python-release/compare/pipeline-v1.0.0...pipeline-v1.0.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **release:** plan each component from its last release tag ([#25](https://github.com/abidichrak/python-release/issues/25)) ([a334136](https://github.com/abidichrak/python-release/commit/a33413620a8061427550c0df2f9eb25cc521ee06))
+
 ## [1.0.0](https://github.com/abidichrak/python-release/compare/pipeline-v0.1.0...pipeline-v1.0.0) (2026-12-20)
 
 
