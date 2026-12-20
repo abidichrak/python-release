@@ -1,0 +1,51 @@
+# Configuration de l'application de filtrage.
+# Les chemins relatifs sont résolus depuis le dossier où l'application est lancée.
+# Variables d'environnement prioritaires sur ce fichier :
+#   FILTRAGE_CONFIG, KAFKA_BOOTSTRAP_SERVERS, KAFKA_TOPIC, KAFKA_GROUP_ID, OUTPUT_DIR, LOG_LEVEL
+
+[app]
+log_level = "INFO"
+
+[kafka]
+bootstrap_servers = "localhost:9092"
+topic = "orders"
+group_id = "filtrage"
+client_id = "filtrage"
+auto_offset_reset = "earliest"    # "earliest" ou "latest" pour un nouveau groupe
+poll_timeout_ms = 1000
+# Arrêt automatique après N secondes sans message (0 = tourne en continu).
+idle_timeout_seconds = 0
+
+[filters]
+# Champs obligatoires ; la notation pointée accède aux objets imbriqués.
+required_fields = ["order_id", "status", "amount", "currency", "customer.id"]
+
+# Élimine les messages déjà acceptés ayant la même valeur pour ce champ (vide = désactivé).
+# Le cache est en mémoire : il est remis à zéro au redémarrage.
+deduplicate_on = "order_id"
+dedup_cache_size = 10000
+
+# Règles : field, op (eq, ne, gt, gte, lt, lte, in, not_in), value.
+[[filters.rules]]
+field = "status"
+op = "in"
+value = ["paid", "shipped"]
+
+[[filters.rules]]
+field = "amount"
+op = "gte"
+value = 10
+
+[[filters.rules]]
+field = "currency"
+op = "in"
+value = ["EUR", "USD"]
+
+[processing]
+# Champs conservés dans la sortie acceptée (vide = tous les champs).
+keep_fields = []
+
+[output]
+directory = "output"
+accepted_file = "accepted.jsonl"
+rejected_file = "rejected.jsonl"

@@ -1,0 +1,8 @@
+{
+  "order_id": "A-1006",
+  "status": "paid",
+  "amount": 59.99,
+  "currency": "EUR",
+  "customer": {"id": "C-07", "country": "DE"},
+  "created_at": "2026-12-03T07:45:00Z"
+}

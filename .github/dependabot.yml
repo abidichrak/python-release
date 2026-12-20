@@ -1,0 +1,22 @@
+# Messages de commit conformes à la convention (scope = composant).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /ingestion
+    schedule: { interval: weekly }
+    commit-message: { prefix: "chore(ingestion)" }
+
+  - package-ecosystem: pip
+    directory: /filtrage
+    schedule: { interval: weekly }
+    commit-message: { prefix: "chore(filtrage)" }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    commit-message: { prefix: "ci" }
+
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    commit-message: { prefix: "chore(deps)" }

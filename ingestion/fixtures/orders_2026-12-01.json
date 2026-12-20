@@ -1,0 +1,26 @@
+[
+  {
+    "order_id": "A-1001",
+    "status": "paid",
+    "amount": 129.9,
+    "currency": "EUR",
+    "customer": {"id": "C-01", "country": "FR"},
+    "created_at": "2026-12-01T09:12:00Z"
+  },
+  {
+    "order_id": "A-1002",
+    "status": "cancelled",
+    "amount": 45.0,
+    "currency": "EUR",
+    "customer": {"id": "C-02", "country": "BE"},
+    "created_at": "2026-12-01T10:03:00Z"
+  },
+  {
+    "order_id": "A-1003",
+    "status": "shipped",
+    "amount": 5.5,
+    "currency": "EUR",
+    "customer": {"id": "C-03", "country": "FR"},
+    "created_at": "2026-12-01T11:47:00Z"
+  }
+]

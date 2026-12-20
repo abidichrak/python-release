@@ -1,0 +1,88 @@
+# Tests des composants modifiés, tests de l'outillage de release et garde-fous de promotion.
+# Seul le job « ci-ok » est à déclarer « required » (il agrège les autres).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      components: ${{ steps.detect.outputs.components }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: detect
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          components=$(python3 tools/release/versioning.py changed-components --base "$BASE" --head "$HEAD")
+          echo "Composants modifiés : $components"
+          echo "components=$components" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: changes
+    if: needs.changes.outputs.components != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        component: ${{ fromJSON(needs.changes.outputs.components) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.component }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ${{ matrix.component }}/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: pytest -q
+      - run: docker build -t "${{ matrix.component }}:ci" .
+
+  tooling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - run: pytest -q tools/release/tests
+
+  # Une PR vers main est une promotion : elle doit venir d'une branche release-X.Y.Z
+  # dont la PR release-please (versions + changelogs) a déjà été mergée.
+  promotion-guard:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Branche source
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [[ ! "$HEAD_REF" =~ ^release-[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Seules les branches release-X.Y.Z peuvent être mergées dans main (reçu : $HEAD_REF)."
+            exit 1
+          fi
+      - name: Versions prêtes
+        run: python3 tools/release/versioning.py check-release
+
+  ci-ok:
+    if: always()
+    needs: [changes, test, tooling, promotion-guard]
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "CI OK"

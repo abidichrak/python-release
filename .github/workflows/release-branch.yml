@@ -1,0 +1,91 @@
+# Déclenché manuellement depuis develop : prépare une release de production.
+#  1. calcule les versions à partir des commits de develop absents de main ;
+#  2. crée la branche release-X.Y.Z (X.Y.Z = version de la pipeline) avec release/plan.json ;
+#  3. release-please ouvre une PR vers cette branche (versions, changelogs, manifeste) ;
+#  4. ouvre la PR de promotion release-X.Y.Z -> main.
+name: release-branch
+
+on:
+  workflow_dispatch:
+    inputs:
+      components:
+        description: "Composants à publier : all, ou liste (ex. ingestion ou ingestion,filtrage)"
+        required: true
+        default: all
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  create:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    steps:
+      # Un token PAT / GitHub App (secret RELEASE_TOKEN) est nécessaire pour que les PR
+      # créées ici déclenchent la CI ; le GITHUB_TOKEN ne déclenche pas d'autres workflows.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+
+      - name: develop doit contenir la dernière release de main
+        run: |
+          git merge-base --is-ancestor origin/main HEAD || {
+            echo "::error::main n'est pas intégré dans develop : mergez d'abord la PR de back-merge main -> develop."
+            exit 1
+          }
+
+      - name: Calculer le plan de release
+        id: plan
+        env:
+          COMPONENTS: ${{ inputs.components }}
+        run: |
+          python3 tools/release/versioning.py plan-release \
+            --from origin/main --to HEAD --components "$COMPONENTS" --output-dir release
+          branch=$(jq -r .release_branch release/plan.json)
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "::error::La branche $branch existe déjà."
+            exit 1
+          fi
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          python3 tools/release/versioning.py summary >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Créer la branche de release
+        env:
+          BRANCH: ${{ steps.plan.outputs.branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add release/
+          git commit -m "chore(release): prepare $BRANCH"
+          git push origin "$BRANCH"
+
+      - name: PR release-please (versions et changelogs)
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          target-branch: ${{ steps.plan.outputs.branch }}
+          config-file: release/release-please-config.json
+          manifest-file: .release-please-manifest.json
+          skip-github-release: true
+
+      - name: PR de promotion vers main
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          BRANCH: ${{ steps.plan.outputs.branch }}
+        run: |
+          {
+            python3 tools/release/versioning.py summary
+            echo
+            echo "## Étapes"
+            echo "1. Relire et merger la PR release-please ciblant \`$BRANCH\` (versions + changelogs)."
+            echo "2. Merger cette PR avec un **merge commit** : la publication démarre sur main."
+          } > promotion.md
+          gh pr create --base main --head "$BRANCH" \
+            --title "chore(release): promote $BRANCH" --body-file promotion.md

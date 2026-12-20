@@ -1,0 +1,12 @@
+# Contrôle local des messages de commit (le même contrôle est imposé en CI sur chaque PR).
+# Installation : npm ci && pip install pre-commit && pre-commit install
+default_install_hook_types: [commit-msg]
+
+repos:
+  - repo: local
+    hooks:
+      - id: commitlint
+        name: commitlint
+        entry: npx --no-install commitlint --edit
+        language: system
+        stages: [commit-msg]

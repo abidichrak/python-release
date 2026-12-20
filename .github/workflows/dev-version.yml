@@ -1,0 +1,60 @@
+# À chaque PR mergée dans develop : version de développement X.Y.Z-N pour chaque composant
+# modifié par la PR, matérialisée par un tag annoté dev/<composant>/<version>.
+# X.Y.Z = dernière version publiée du composant, N = numéro de build sur cette base.
+# Les composants non modifiés ne reçoivent aucun tag : leur version ne bouge pas.
+name: dev-version
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [develop]
+
+concurrency:
+  group: dev-version
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  dev-version:
+    # Le back-merge main -> develop réintègre une release : ce n'est pas un développement.
+    if: github.event.pull_request.merged == true && github.event.pull_request.head.ref != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Récupérer les commits de la PR
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+
+      - name: Calculer et taguer les versions
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TARGET: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 tools/release/versioning.py dev-version \
+            --base "$BASE" --head "$HEAD" --tag "$TARGET" --pr "$PR" > versions.json
+          cat versions.json
+
+          tags=$(jq -r '.[].tag' versions.json)
+          if [ -z "$tags" ]; then
+            echo "Aucun composant modifié : aucune version de développement." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          for tag in $tags; do git push origin "refs/tags/$tag"; done
+
+          {
+            echo "## Versions de développement (PR #$PR)"
+            echo "| Composant | Version | Type de changement |"
+            echo "|---|---|---|"
+            jq -r '.[] | "| \(.component) | `\(.version)` | \(.change) |"' versions.json
+          } >> "$GITHUB_STEP_SUMMARY"

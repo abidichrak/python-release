@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "filtrage"
+version = "0.0.0"
+description = "Consomme un topic Kafka, filtre les messages et écrit les résultats dans des fichiers JSONL."
+requires-python = ">=3.11"
+dependencies = [
+    "kafka-python>=2.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+]
+
+[project.scripts]
+filtrage = "filtrage.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

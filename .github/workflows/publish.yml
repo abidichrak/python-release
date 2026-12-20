@@ -1,0 +1,103 @@
+# Promotion d'une branche release-X.Y.Z sur main : publication des versions officielles.
+#  1. release-please crée les tags (<composant>-vX.Y.Z, pipeline-vX.Y.Z) et les GitHub Releases
+#     à partir de la PR release-please mergée dans la branche de release ;
+#  2. les images Docker des composants publiés sont poussées sur GHCR ;
+#  3. une PR de back-merge main -> develop est ouverte.
+name: publish
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.rp.outputs.releases_created }}
+      components: ${{ steps.released.outputs.components }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Branche de release promue
+        id: plan
+        run: |
+          [ -f release/plan.json ] || { echo "Pas de plan de release sur main."; exit 0; }
+          branch=$(jq -r .release_branch release/plan.json)
+          if git fetch origin "$branch" 2> /dev/null && git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          else
+            echo "$branch n'est pas (ou plus) promue sur main : rien à publier."
+          fi
+
+      - name: Tags et GitHub Releases
+        id: rp
+        if: steps.plan.outputs.branch != ''
+        uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+          target-branch: ${{ steps.plan.outputs.branch }}
+          config-file: release/release-please-config.json
+          manifest-file: .release-please-manifest.json
+          skip-github-pull-request: true
+
+      - name: Composants publiés
+        id: released
+        if: steps.rp.outputs.releases_created == 'true'
+        env:
+          PATHS: ${{ steps.rp.outputs.paths_released }}
+        run: echo "components=$(jq -c '[.[] | select(. != ".")]' <<< "$PATHS")" >> "$GITHUB_OUTPUT"
+
+  docker:
+    needs: release
+    if: needs.release.outputs.components != '' && needs.release.outputs.components != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: ${{ fromJSON(needs.release.outputs.components) }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        env:
+          COMPONENT: ${{ matrix.component }}
+        run: |
+          echo "version=$(cat "$COMPONENT/version.txt")" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$COMPONENT" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.component }}
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
+            ${{ steps.meta.outputs.image }}:latest
+
+  back-merge:
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: PR main -> develop
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "$(gh pr list --base develop --head main --state open --json number --jq length)" = "0" ]; then
+            gh pr create --base develop --head main \
+              --title "chore(release): back-merge main into develop" \
+              --body "Réintègre dans develop les versions, changelogs et tags publiés. À merger avec un **merge commit**."
+          fi
