@@ -105,10 +105,14 @@ def test_load_settings_with_env_overrides(tmp_path):
         '[fixtures]\ndirectory = "fixtures"\nkey_field = ""\n',
         encoding="utf-8",
     )
-    settings = load_settings(config, env={"KAFKA_BOOTSTRAP_SERVERS": "k1:9092, k2:9092", "LOG_LEVEL": "debug"})
+    settings = load_settings(config, env={
+        "KAFKA_BOOTSTRAP_SERVERS": "k1:9092, k2:9092", "LOG_LEVEL": "debug",
+        "INGESTION_FIXTURES_DIR": "data", "FIXTURES_DIR": "ignored",
+    })
 
     assert settings.kafka.bootstrap_servers == ["k1:9092", "k2:9092"]
     assert settings.kafka.topic == "orders"
+    assert settings.fixtures.directory == Path("data")
     assert settings.fixtures.key_field is None
     assert settings.fixtures.processed_directory is None
     assert settings.log_level == "DEBUG"

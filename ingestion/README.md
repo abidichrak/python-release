@@ -50,7 +50,7 @@ Fichier `config/settings.toml`. Variables d'environnement prioritaires :
 | `INGESTION_CONFIG`        | chemin du fichier de configuration |
 | `KAFKA_BOOTSTRAP_SERVERS` | brokers, séparés par des virgules  |
 | `KAFKA_TOPIC`             | topic cible                        |
-| `FIXTURES_DIR`            | dossier des fixtures               |
+| `INGESTION_FIXTURES_DIR`  | dossier des fixtures               |
 | `LOG_LEVEL`               | `DEBUG`, `INFO`, …                 |
 
 ## Docker
