@@ -18,5 +18,7 @@ export default {
     // Les changelogs générés par release-please contiennent des lignes longues.
     'body-max-line-length': [0],
     'footer-max-line-length': [0],
+    // Dependabot écrit « chore(deps): Bump … » : la majuscule initiale est tolérée.
+    'subject-case': [2, 'never', ['start-case', 'pascal-case', 'upper-case']],
   },
 };
