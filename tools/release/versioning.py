@@ -115,6 +115,10 @@ class Repo:
         sections = self.config.get("changelog-sections", [])
         return {s["type"] for s in sections if not s.get("hidden")} or {"feat", "fix", "perf", "revert", "deps"}
 
+    def is_ancestor(self, commit: str, ref: str) -> bool:
+        result = subprocess.run(["git", "merge-base", "--is-ancestor", commit, ref], cwd=self.root, capture_output=True)
+        return result.returncode == 0
+
     def manifest(self, ref: str | None = None) -> dict[str, str]:
         """Manifeste de l'arbre de travail, ou d'une révision (repli sur l'arbre de travail)."""
         if ref:
@@ -224,12 +228,33 @@ def plan_release(repo: Repo, from_ref: str, to_ref: str, selection: str) -> dict
 
     return {
         "release_branch": f"release-{pipeline_next}",
+        "warnings": merge_commit_warnings(repo, from_ref, to_ref),
         "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source": {"from": repo.git("rev-parse", from_ref).strip(), "to": repo.git("rev-parse", to_ref).strip()},
         "pipeline": {"current": pipeline_current, "next": pipeline_next, "bump": pipeline_bump},
         "components": releases,
         "unchanged": unchanged,
     }
+
+
+def merge_commit_warnings(repo: Repo, from_ref: str, to_ref: str) -> list[str]:
+    """PR de fonctionnalité mergées par merge commit (au lieu d'un squash).
+
+    Release Please compte alors le changement deux fois : via le titre de la PR porté par
+    le merge commit et via les commits de la PR. Les back-merges main -> develop, dont le
+    second parent est déjà dans from_ref, ne sont pas concernés.
+    """
+    out = repo.git("log", "--merges", "--format=%H %P%x1f%s", f"{from_ref}..{to_ref}")
+    warnings = []
+    for line in out.splitlines():
+        shas, _, subject = line.partition("\x1f")
+        sha, *parents = shas.split()
+        if len(parents) >= 2 and not repo.is_ancestor(parents[1], from_ref):
+            warnings.append(
+                f"{sha[:7]} « {subject} » : PR mergée par merge commit au lieu d'un squash, "
+                "ses entrées peuvent apparaître en double dans les changelogs."
+            )
+    return warnings
 
 
 def release_please_config(repo: Repo, plan: dict) -> dict:
@@ -284,6 +309,8 @@ def plan_summary(plan: dict) -> str:
         for name, r in plan["components"].items()
     ]
     lines += [f"| {name} | {version} | inchangée | — |" for name, version in plan["unchanged"].items()]
+    if plan.get("warnings"):
+        lines += ["", "### Points à vérifier dans la PR Release Please", *[f"- ⚠️ {w}" for w in plan["warnings"]]]
     for name, release in plan["components"].items():
         lines += ["", f"### {name}", *[f"- `{header}`" for header in release["commits"]]]
     return "\n".join(lines) + "\n"
