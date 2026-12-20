@@ -61,6 +61,11 @@ def test_record_filter_collects_all_reasons():
     assert record_filter.evaluate({**ORDER, "amount": 100}) == []
 
 
+def test_required_field_must_not_be_blank():
+    record_filter = RecordFilter(["order_id", "amount"])
+    assert record_filter.evaluate({"order_id": "  ", "amount": 0}) == ["champ obligatoire manquant : order_id"]
+
+
 def test_deduplicator_is_bounded():
     dedup = Deduplicator("id", max_size=2)
     for i in (1, 2, 3):
