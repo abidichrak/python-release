@@ -231,3 +231,21 @@ def test_cli_plan_release_writes_files(git_repo, capsys):
 
     assert v.main(["--repo", str(git_repo.path), "summary"]) == 0
     assert "| ingestion | 0.0.0 | **0.1.0** | minor |" in capsys.readouterr().out
+
+
+def test_plan_warns_about_feature_pr_merged_with_merge_commit(git_repo):
+    git_repo.merge_pr("feat-a", ("feat(ingestion): a", "ingestion/a.py"))   # merge commit (--no-ff)
+    plan = v.plan_release(git_repo.repo, "origin/main", "HEAD", "all")
+    assert len(plan["warnings"]) == 1 and "Merge feat-a" in plan["warnings"][0]
+    assert "Points à vérifier" in v.plan_summary(plan)
+
+
+def test_plan_does_not_warn_about_back_merge(git_repo):
+    git_repo.git("switch", "-q", "main")
+    git_repo.commit("chore(release): release 0.1.0", "version.txt")
+    git_repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+    git_repo.git("switch", "-q", "develop")
+    git_repo.git("merge", "-q", "--no-ff", "-m", "Merge main into develop", "main")   # back-merge
+    git_repo.commit("fix(filtrage): x", "filtrage/a.py")                             # commit squashé
+    plan = v.plan_release(git_repo.repo, "origin/main", "HEAD", "all")
+    assert plan["warnings"] == []

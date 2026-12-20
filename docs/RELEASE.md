@@ -111,18 +111,25 @@ Exemple tiré de l'énoncé :
 3. Le workflow `publish` crée alors les tags et les GitHub Releases. Il pousse aussi sur GHCR les images Docker des composants publiés : `ghcr.io/<owner>/<composant>:X.Y.Z` et `:latest`.
 4. Il ouvre enfin la PR de back-merge `main → develop`. Elle est à merger avec un **merge commit**.
 
+Le résumé du plan (dans le run du workflow et dans la PR de promotion) liste aussi les **points à vérifier**. Il signale notamment les PR de fonctionnalité mergées par merge commit : leurs entrées peuvent apparaître en double dans les changelogs générés, à corriger dans la PR Release Please avant de la merger.
+
 ## Configuration du dépôt GitHub (à faire une fois)
 
 1. **Branches :** créer `develop` à partir de `main`. Définir `develop` comme branche par défaut.
-2. **Secret `RELEASE_TOKEN` :** un fine-grained PAT ou un token de GitHub App, avec les droits *Contents* et *Pull requests* en écriture. Sans ce secret, le `GITHUB_TOKEN` est utilisé, mais les PR qu'il crée ne déclenchent pas la CI.
+2. **Secret `RELEASE_TOKEN` :** un fine-grained PAT ou un token de GitHub App, limité à ce dépôt, avec les droits *Contents* et *Pull requests* en écriture. Sans ce secret, le `GITHUB_TOKEN` est utilisé, mais les PR qu'il crée (PR Release Please, promotion, back-merge) ne déclenchent pas la CI. Les contrôles requis restent alors en attente : il faut fermer puis rouvrir chaque PR pour les lancer.
 3. **Settings → Actions → General :** cocher *Allow GitHub Actions to create and approve pull requests*.
 4. **Rulesets** sur `develop` et `main` :
    - *Require a pull request before merging* ;
    - *Require status checks to pass* avec `commitlint` et `ci-ok` ;
    - sur `main` : méthode de merge autorisée = *merge commit* uniquement. Les tags créés par Release Please doivent rester des ancêtres de main puis de develop.
-5. **Merge des PR de fonctionnalité dans develop :** squash ou merge commit. En cas de squash, le titre de la PR (contrôlé par commitlint) devient le message du commit.
+5. **Merge des PR dans develop :**
+   - PR de fonctionnalité : **squash** uniquement. Le titre de la PR (contrôlé par commitlint) devient l'unique commit. Avec un merge commit, Release Please compte le changement deux fois : via le titre de la PR et via chaque commit de la PR.
+   - PR de back-merge `main → develop` : **merge commit** uniquement, pour que les tags de release restent des ancêtres de develop.
+
+   GitHub ne permet pas d'imposer une méthode de merge selon la branche source, donc `develop` accepte les deux. Pour l'imposer strictement, on peut passer `develop` en squash seul et faire pousser le back-merge directement par le workflow `publish`. Cela exige toutefois d'autoriser GitHub Actions à contourner la protection de `develop`.
 
 ## Limites connues
 
+- Le fichier `CHANGELOG.md` d'un nouveau composant doit être **vide** (ou absent) avant sa première release. Un titre `# Changelog` déjà présent serait rétrogradé par Release Please en `## Changelog` sous la nouvelle entrée.
 - Les correctifs urgents directement sur main (hotfix) ne sont pas couverts. Ils passent par develop puis une release de patch.
 - Release Please marque l'option `release-as` comme dépréciée, mais elle reste supportée. Elle n'est utilisée que dans la configuration générée pour une release (`release/`). La configuration de base n'est jamais modifiée.
