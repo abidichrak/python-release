@@ -1,28 +1,28 @@
 {
-  "release_branch": "release-1.0.0",
+  "release_branch": "release-1.0.1",
   "warnings": [],
-  "created_at": "2026-12-20T20:21:47Z",
+  "created_at": "2026-12-20T20:30:40Z",
   "source": {
-    "from": "87cb99b761b655e4531754d54e1bfc5d06e51a41",
-    "to": "c328b52b9bb827d22a9d7bed5f79bd340146e7fc"
+    "from": "b578b35897718bf71bc5d874e6c301b4c0f7f8db",
+    "to": "a33413620a8061427550c0df2f9eb25cc521ee06"
   },
   "pipeline": {
-    "current": "0.1.0",
-    "next": "1.0.0",
-    "bump": "major"
+    "current": "1.0.0",
+    "next": "1.0.1",
+    "bump": "patch"
   },
   "components": {
-    "ingestion": {
-      "path": "ingestion",
+    "filtrage": {
+      "path": "filtrage",
       "current": "0.1.0",
-      "next": "1.0.0",
-      "bump": "major",
+      "next": "0.1.1",
+      "bump": "patch",
       "commits": [
-        "feat(ingestion)!: rename FIXTURES_DIR environment variable to INGESTION_FIXTURES_DIR (#20)"
+        "fix(filtrage): reject blank required fields (#21)"
       ]
     }
   },
   "unchanged": {
-    "filtrage": "0.1.0"
+    "ingestion": "1.0.0"
   }
 }
