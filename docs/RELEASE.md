@@ -84,7 +84,7 @@ Des tags plutôt que des fichiers : ainsi aucun commit automatique n'est fait su
 Dans **Actions → release-branch → Run workflow**, choisir la branche `develop` et les composants à publier : `all`, `ingestion` ou `ingestion,filtrage`. Le workflow effectue les étapes suivantes :
 
 1. Il vérifie que develop contient bien la dernière release de main.
-2. Il analyse les commits de develop absents de main, composant par composant, et calcule les nouvelles versions SemVer.
+2. Il analyse, composant par composant, les commits de develop postérieurs à la dernière release du composant (tag `<composant>-vX.Y.Z`), et calcule les nouvelles versions SemVer. Un changement promu sur main lors de la release sélective d'un autre composant reste ainsi en attente jusqu'à la prochaine release de son composant.
 3. Il calcule la version de la pipeline, qui prend l'incrément le plus fort parmi les composants.
 4. Il crée la branche `release-<version pipeline>` avec deux fichiers :
    - `release/plan.json` : les métadonnées et les versions calculées ;

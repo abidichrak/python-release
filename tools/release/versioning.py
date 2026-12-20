@@ -115,6 +115,13 @@ class Repo:
         sections = self.config.get("changelog-sections", [])
         return {s["type"] for s in sections if not s.get("hidden")} or {"feat", "fix", "perf", "revert", "deps"}
 
+    def release_tag(self, name: str, version: str) -> str | None:
+        """Tag Release Please de la version publiée (ex. ingestion-v1.0.0), s'il existe."""
+        separator = self.config.get("tag-separator", "-")
+        prefix = "v" if self.config.get("include-v-in-tag", True) else ""
+        tag = f"{name}{separator}{prefix}{version}"
+        return tag if self.git("tag", "--list", tag).strip() else None
+
     def is_ancestor(self, commit: str, ref: str) -> bool:
         result = subprocess.run(["git", "merge-base", "--is-ancestor", commit, ref], cwd=self.root, capture_output=True)
         return result.returncode == 0
@@ -195,14 +202,23 @@ def tag_dev_versions(repo: Repo, versions: list[dict], target: str, pr: str | No
 # --- Plan de release ----------------------------------------------------------
 
 def plan_release(repo: Repo, from_ref: str, to_ref: str, selection: str) -> dict:
-    """Calcule les versions de la prochaine release (commits de to_ref absents de from_ref)."""
+    """Calcule les versions de la prochaine release.
+
+    Pour chaque composant, les commits analysés sont ceux de to_ref postérieurs à sa dernière
+    release (tag <composant>-vX.Y.Z), comme le fait Release Please. Un commit promu sur main
+    sans que son composant soit publié (release sélective d'un autre composant) reste donc
+    en attente pour la release suivante de ce composant. from_ref (main) sert à repérer les
+    PR mergées par merge commit depuis la dernière promotion.
+    """
     selected = _parse_selection(repo, selection)
     manifest = repo.manifest()
     releases, unchanged = {}, {}
 
     for name, path in repo.components.items():
         current = manifest.get(path, INITIAL_VERSION)
-        commits = repo.commits(f"{from_ref}..{to_ref}", path) if name in selected else []
+        since = repo.release_tag(name, current)
+        rev_range = f"{since}..{to_ref}" if since else to_ref  # jamais publié : tout l'historique
+        commits = repo.commits(rev_range, path) if name in selected else []
         releasable = [c for c in commits if c.bump(repo.releasable_types)]
         bump = max_bump(c.bump(repo.releasable_types) for c in releasable)
         if bump is None:
@@ -219,7 +235,7 @@ def plan_release(repo: Repo, from_ref: str, to_ref: str, selection: str) -> dict
     if not releases:
         raise VersioningError(
             f"Aucun commit publiable (feat, fix, breaking change…) pour {', '.join(sorted(selected))} "
-            f"entre {from_ref} et {to_ref}."
+            f"depuis sa dernière release."
         )
 
     pipeline_bump = max_bump(r["bump"] for r in releases.values())

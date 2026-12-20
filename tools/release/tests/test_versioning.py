@@ -179,12 +179,43 @@ def test_plan_release_for_a_single_component(git_repo):
     assert plan["pipeline"]["next"] == "0.0.1"
 
 
+def release(git_repo, manifest: dict, tags: list[str]):
+    """Simule une release promue : manifeste mis à jour, tags posés, main avancé."""
+    git_repo.write_manifest(manifest)
+    git_repo.commit("chore(release): release")
+    for tag in tags:
+        git_repo.git("tag", tag)
+    git_repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+
 def test_plan_release_ignores_already_released_commits(git_repo):
     git_repo.commit("feat(ingestion): released", "ingestion/a.py")
-    git_repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+    release(git_repo, {"ingestion": "0.1.0", "filtrage": "0.0.0", ".": "0.1.0"}, ["ingestion-v0.1.0", "pipeline-v0.1.0"])
     git_repo.commit("fix(ingestion): new", "ingestion/a.py")
     plan = v.plan_release(git_repo.repo, "origin/main", "HEAD", "all")
     assert plan["components"]["ingestion"]["commits"] == ["fix(ingestion): new"]
+    assert plan["components"]["ingestion"]["next"] == "0.1.1"
+
+
+def test_unreleased_commit_promoted_with_another_component_is_released_later(git_repo):
+    """Release sélective : le fix de filtrage part sur main avec la release d'ingestion,
+    sans publier filtrage ; il doit être publié à la release suivante de filtrage."""
+    git_repo.commit("feat(filtrage): first", "filtrage/a.py")
+    git_repo.commit("feat(ingestion): first", "ingestion/a.py")
+    release(git_repo, {"ingestion": "0.1.0", "filtrage": "0.1.0", ".": "0.1.0"},
+            ["ingestion-v0.1.0", "filtrage-v0.1.0", "pipeline-v0.1.0"])
+
+    git_repo.commit("feat(ingestion)!: breaking", "ingestion/b.py")
+    git_repo.commit("fix(filtrage): pending", "filtrage/b.py")
+    plan = v.plan_release(git_repo.repo, "origin/main", "HEAD", "ingestion")
+    assert list(plan["components"]) == ["ingestion"] and plan["unchanged"] == {"filtrage": "0.1.0"}
+    release(git_repo, {"ingestion": "1.0.0", "filtrage": "0.1.0", ".": "1.0.0"}, ["ingestion-v1.0.0", "pipeline-v1.0.0"])
+
+    plan = v.plan_release(git_repo.repo, "origin/main", "HEAD", "filtrage")
+    assert plan["components"]["filtrage"]["commits"] == ["fix(filtrage): pending"]
+    assert plan["components"]["filtrage"]["next"] == "0.1.1"
+    assert plan["pipeline"] == {"current": "1.0.0", "next": "1.0.1", "bump": "patch"}
+    assert plan["unchanged"] == {"ingestion": "1.0.0"}
 
 
 def test_plan_release_without_releasable_commit(git_repo):
