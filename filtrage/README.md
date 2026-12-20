@@ -9,7 +9,7 @@ Traitements appliqués à chaque message, dans l'ordre :
 
 1. décodage JSON (un objet est attendu) ;
 2. vérification des champs obligatoires (`required_fields`, notation pointée possible : `customer.id`) ;
-3. règles `field / op / value` (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `not_in`) ;
+3. règles `field / op / value` (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `not_in`, `contains`) ;
 4. déduplication en mémoire sur un champ (`deduplicate_on`, cache LRU borné) ;
 5. projection des champs conservés (`keep_fields`).
 
