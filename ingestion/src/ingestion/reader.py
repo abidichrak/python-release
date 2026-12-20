@@ -32,6 +32,8 @@ def load_records(path: Path) -> list[Record]:
 
     if isinstance(data, dict):
         return [data]
+    if data == []:
+        raise FixtureError(f"{path.name} : fixture vide (aucun enregistrement)")
     if isinstance(data, list) and all(isinstance(item, dict) for item in data):
         return data
     raise FixtureError(f"{path.name} : un objet JSON ou une liste d'objets est attendu")
