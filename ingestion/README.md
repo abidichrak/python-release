@@ -35,6 +35,7 @@ pip install -e ".[dev]"
 ingestion --dry-run             # affiche les messages sans Kafka
 ingestion                       # publie dans Kafka
 ingestion --config autre.toml   # autre fichier de configuration
+ingestion --fixtures-dir data/  # autre dossier de fixtures
 pytest                          # tests (sans Kafka)
 ```
 

@@ -118,3 +118,16 @@ def test_project_config_file_is_valid():
     root = Path(__file__).resolve().parents[1]
     settings = load_settings(root / "config" / "settings.toml", env={})
     assert settings.kafka.topic
+
+
+# --- cli --------------------------------------------------------------------
+
+def test_cli_fixtures_dir_overrides_config(tmp_path, caplog):
+    from ingestion.__main__ import main
+
+    caplog.set_level("INFO")
+    root = Path(__file__).resolve().parents[1]
+    write_json(tmp_path / "one.json", {"order_id": "X-1"})
+    code = main(["--config", str(root / "config" / "settings.toml"), "--dry-run", "--fixtures-dir", str(tmp_path)])
+    assert code == 0
+    assert "X-1" in caplog.text
