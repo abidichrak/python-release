@@ -25,7 +25,7 @@ required_fields = ["order_id", "status", "amount", "currency", "customer.id"]
 deduplicate_on = "order_id"
 dedup_cache_size = 10000
 
-# Règles : field, op (eq, ne, gt, gte, lt, lte, in, not_in), value.
+# Règles : field, op (eq, ne, gt, gte, lt, lte, in, not_in, contains), value.
 [[filters.rules]]
 field = "status"
 op = "in"
