@@ -57,6 +57,11 @@ class Rule:
         return None if ok else f"{self.field}={actual!r} ne respecte pas '{self.op} {self.value!r}'"
 
 
+def _is_empty(value: Any) -> bool:
+    """Absent, null ou chaîne vide (après suppression des espaces)."""
+    return value is MISSING or value is None or (isinstance(value, str) and not value.strip())
+
+
 class RecordFilter:
     """Vérifie les champs obligatoires puis applique toutes les règles."""
 
@@ -66,7 +71,7 @@ class RecordFilter:
 
     def evaluate(self, record: Record) -> list[str]:
         """Retourne la liste des raisons de rejet (vide = enregistrement accepté)."""
-        missing = [f for f in self.required_fields if get_field(record, f) in (MISSING, None)]
+        missing = [f for f in self.required_fields if _is_empty(get_field(record, f))]
         reasons = [f"champ obligatoire manquant : {f}" for f in missing]
         for rule in self.rules:
             if rule.field in missing:
