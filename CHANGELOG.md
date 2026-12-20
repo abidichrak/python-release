@@ -11,7 +11,4 @@
 
 ### Bug Fixes
 
-* **ingestion:** report empty fixture files as invalid ([6423d82](https://github.com/abidichrak/python-release/commit/6423d82e7f3bc6ea8a9a239348f99fe47377d95e))
 * **ingestion:** report empty fixture files as invalid ([cf8d2c0](https://github.com/abidichrak/python-release/commit/cf8d2c01fbf9ffd19237a9258aa18824bb85ae2c))
-
-## Changelog
