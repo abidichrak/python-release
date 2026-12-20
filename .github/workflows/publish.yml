@@ -25,7 +25,7 @@ jobs:
       created: ${{ steps.rp.outputs.releases_created }}
       components: ${{ steps.released.outputs.components }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -66,7 +66,7 @@ jobs:
       matrix:
         component: ${{ fromJSON(needs.release.outputs.components) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: meta
         env:
           COMPONENT: ${{ matrix.component }}

@@ -28,7 +28,7 @@ jobs:
     steps:
       # Un token PAT / GitHub App (secret RELEASE_TOKEN) est nécessaire pour que les PR
       # créées ici déclenchent la CI ; le GITHUB_TOKEN ne déclenche pas d'autres workflows.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
