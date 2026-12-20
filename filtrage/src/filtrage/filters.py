@@ -21,6 +21,7 @@ OPERATORS: dict[str, Callable[[Any, Any], bool]] = {
     "lte": operator.le,
     "in": lambda actual, expected: actual in expected,
     "not_in": lambda actual, expected: actual not in expected,
+    "contains": lambda actual, expected: expected in actual,  # sous-chaîne ou élément de liste
 }
 
 

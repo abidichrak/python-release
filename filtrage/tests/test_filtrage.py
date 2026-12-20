@@ -36,6 +36,9 @@ def test_get_field_handles_nested_and_missing():
         (Rule("currency", "eq", "EUR"), True),
         (Rule("currency", "gt", 3), False),  # type incompatible -> rejet, pas d'exception
         (Rule("absent", "eq", 1), False),
+        (Rule("order_id", "contains", "A-"), True),
+        (Rule("order_id", "contains", "Z"), False),
+        (Rule("amount", "contains", 5), False),  # type incompatible
     ],
 )
 def test_rule_violation(rule, expected_ok):

@@ -1,22 +1,27 @@
 # Messages de commit conformes à la convention (scope = composant).
+# Les mises à jour passent par develop, comme tout développement (main ne reçoit que des releases).
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /ingestion
+    target-branch: develop
     schedule: { interval: weekly }
     commit-message: { prefix: "chore(ingestion)" }
 
   - package-ecosystem: pip
     directory: /filtrage
+    target-branch: develop
     schedule: { interval: weekly }
     commit-message: { prefix: "chore(filtrage)" }
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule: { interval: monthly }
     commit-message: { prefix: "ci" }
 
   - package-ecosystem: npm
     directory: /
+    target-branch: develop
     schedule: { interval: monthly }
     commit-message: { prefix: "chore(deps)" }

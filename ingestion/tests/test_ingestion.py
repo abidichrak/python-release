@@ -34,7 +34,7 @@ def test_load_records_accepts_object_and_list(tmp_path):
     assert load_records(write_json(tmp_path / "b.json", [{"id": 1}, {"id": 2}])) == [{"id": 1}, {"id": 2}]
 
 
-@pytest.mark.parametrize("content", ["{pas du json", "[1, 2]", "42"])
+@pytest.mark.parametrize("content", ["{pas du json", "[1, 2]", "42", "[]"])
 def test_load_records_rejects_invalid_content(tmp_path, content):
     path = tmp_path / "bad.json"
     path.write_text(content, encoding="utf-8")
@@ -118,3 +118,16 @@ def test_project_config_file_is_valid():
     root = Path(__file__).resolve().parents[1]
     settings = load_settings(root / "config" / "settings.toml", env={})
     assert settings.kafka.topic
+
+
+# --- cli --------------------------------------------------------------------
+
+def test_cli_fixtures_dir_overrides_config(tmp_path, caplog):
+    from ingestion.__main__ import main
+
+    caplog.set_level("INFO")
+    root = Path(__file__).resolve().parents[1]
+    write_json(tmp_path / "one.json", {"order_id": "X-1"})
+    code = main(["--config", str(root / "config" / "settings.toml"), "--dry-run", "--fixtures-dir", str(tmp_path)])
+    assert code == 0
+    assert "X-1" in caplog.text

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import logging
 import sys
+from pathlib import Path
 
 from ingestion import app
 from ingestion.config import load_settings
@@ -15,9 +17,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Publie des fixtures JSON dans Kafka.")
     parser.add_argument("--config", help="Chemin du fichier TOML (défaut : config/settings.toml)")
     parser.add_argument("--dry-run", action="store_true", help="Affiche les messages sans les envoyer")
+    parser.add_argument("--fixtures-dir", type=Path, help="Dossier des fixtures (prioritaire sur la configuration)")
     args = parser.parse_args(argv)
 
     settings = load_settings(args.config)
+    if args.fixtures_dir:
+        settings = dataclasses.replace(
+            settings, fixtures=dataclasses.replace(settings.fixtures, directory=args.fixtures_dir)
+        )
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s - %(message)s")
     log = logging.getLogger("ingestion")
 
