@@ -73,7 +73,7 @@ jobs:
         run: |
           echo "version=$(cat "$COMPONENT/version.txt")" >> "$GITHUB_OUTPUT"
           echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$COMPONENT" >> "$GITHUB_OUTPUT"
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
