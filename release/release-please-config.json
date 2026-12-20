@@ -78,25 +78,12 @@
         },
         "src/ingestion/__init__.py"
       ],
-      "release-as": "0.1.0"
-    },
-    "filtrage": {
-      "component": "filtrage",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "toml",
-          "path": "pyproject.toml",
-          "jsonpath": "$.project.version"
-        },
-        "src/filtrage/__init__.py"
-      ],
-      "release-as": "0.1.0"
+      "release-as": "1.0.0"
     },
     ".": {
       "component": "pipeline",
       "changelog-path": "CHANGELOG.md",
-      "release-as": "0.1.0"
+      "release-as": "1.0.0"
     }
   }
 }
