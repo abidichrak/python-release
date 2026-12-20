@@ -59,3 +59,4 @@ docker build -t ingestion .
 docker run --rm -e KAFKA_BOOTSTRAP_SERVERS=kafka:29092 \
   -v "$PWD/fixtures:/app/fixtures:ro" ingestion
 ```
+
