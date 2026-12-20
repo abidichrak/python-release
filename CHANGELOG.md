@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.0.0](https://github.com/abidichrak/python-release/compare/pipeline-v0.1.0...pipeline-v1.0.0) (2026-12-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ingestion:** the fixtures directory is now overridden with INGESTION_FIXTURES_DIR; FIXTURES_DIR is no longer read.
+
+### Features
+
+* **ingestion:** rename FIXTURES_DIR environment variable to INGESTION_FIXTURES_DIR ([#20](https://github.com/abidichrak/python-release/issues/20)) ([afeb8dd](https://github.com/abidichrak/python-release/commit/afeb8dd07d7318a7da92efb7e9bcc78bf6fce51d))
+
+
+### Bug Fixes
+
+* **filtrage:** reject blank required fields ([#21](https://github.com/abidichrak/python-release/issues/21)) ([c328b52](https://github.com/abidichrak/python-release/commit/c328b52b9bb827d22a9d7bed5f79bd340146e7fc))
+
 ## 0.1.0 (2026-12-20)
 
 
