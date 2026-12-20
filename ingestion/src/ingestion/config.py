@@ -14,7 +14,7 @@ DEFAULT_CONFIG_PATH = Path("config/settings.toml")
 ENV_OVERRIDES: dict[str, tuple[str, str]] = {
     "KAFKA_BOOTSTRAP_SERVERS": ("kafka", "bootstrap_servers"),
     "KAFKA_TOPIC": ("kafka", "topic"),
-    "FIXTURES_DIR": ("fixtures", "directory"),
+    "INGESTION_FIXTURES_DIR": ("fixtures", "directory"),
     "LOG_LEVEL": ("app", "log_level"),
 }
 
