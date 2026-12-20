@@ -1,0 +1,35 @@
+{
+  "release_branch": "release-0.1.0",
+  "created_at": "2026-12-20T20:05:59Z",
+  "source": {
+    "from": "cdd5d6f1679866b78154afef23c37d04fa44df07",
+    "to": "365b6c2f408137cdfc2549cc2de459d626fac4c3"
+  },
+  "pipeline": {
+    "current": "0.0.0",
+    "next": "0.1.0",
+    "bump": "minor"
+  },
+  "components": {
+    "ingestion": {
+      "path": "ingestion",
+      "current": "0.0.0",
+      "next": "0.1.0",
+      "bump": "minor",
+      "commits": [
+        "fix(ingestion): report empty fixture files as invalid",
+        "feat(ingestion): add --fixtures-dir CLI option (#13)"
+      ]
+    },
+    "filtrage": {
+      "path": "filtrage",
+      "current": "0.0.0",
+      "next": "0.1.0",
+      "bump": "minor",
+      "commits": [
+        "feat(filtrage): add contains filter operator (#15)"
+      ]
+    }
+  },
+  "unchanged": {}
+}
