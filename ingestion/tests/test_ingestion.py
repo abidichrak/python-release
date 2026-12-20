@@ -34,7 +34,7 @@ def test_load_records_accepts_object_and_list(tmp_path):
     assert load_records(write_json(tmp_path / "b.json", [{"id": 1}, {"id": 2}])) == [{"id": 1}, {"id": 2}]
 
 
-@pytest.mark.parametrize("content", ["{pas du json", "[1, 2]", "42"])
+@pytest.mark.parametrize("content", ["{pas du json", "[1, 2]", "42", "[]"])
 def test_load_records_rejects_invalid_content(tmp_path, content):
     path = tmp_path / "bad.json"
     path.write_text(content, encoding="utf-8")
