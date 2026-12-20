@@ -8,7 +8,7 @@ version = "0.0.0"
 description = "Lit des fixtures JSON et publie leur contenu dans un topic Kafka."
 requires-python = ">=3.11"
 dependencies = [
-    "kafka-python>=2.2",
+    "kafka-python>=3.0.13",
 ]
 
 [project.optional-dependencies]
